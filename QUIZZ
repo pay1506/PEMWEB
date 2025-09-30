@@ -1,0 +1,154 @@
+<?php
+$data_file = "biodata.json";
+
+// Jika file tidak ada, buat file kosong
+if (!file_exists($data_file)) {
+    file_put_contents($data_file, json_encode([]));
+}
+
+// Proses POST untuk menyimpan biodata
+if (isset($_POST['submit_biodata'])) {
+    $biodata = [
+        'nama' => htmlspecialchars($_POST['nama']),
+        'nim' => htmlspecialchars($_POST['nim']),
+        'prodi' => htmlspecialchars($_POST['prodi']),
+        'gender' => htmlspecialchars($_POST['gender']),
+        'hobi' => isset($_POST['hobi']) ? implode(", ", $_POST['hobi']) : '-',
+        'alamat' => htmlspecialchars($_POST['alamat'])
+    ];
+
+    // Ambil data lama
+    $all_data = json_decode(file_get_contents($data_file), true);
+    $all_data[] = $biodata; // tambahkan data baru
+    file_put_contents($data_file, json_encode($all_data, JSON_PRETTY_PRINT));
+}
+?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Aplikasi Biodata Mahasiswa</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: linear-gradient(to bottom, #a8edea, #fed6e3); margin: 20px; }
+        .container { max-width: 700px; margin: auto; background: #fff; padding: 25px; border-radius: 15px; box-shadow: 0 8px 20px rgba(0,0,0,0.2); margin-bottom: 30px; }
+        h2 { color: #05668d; text-align: center; margin-bottom: 20px; }
+        label { font-weight: bold; display: block; margin-top: 10px; color: #028090; }
+        input[type=text], select, textarea { width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #028090; border-radius: 8px; background-color: #e0f7fa; }
+        input[type=radio], input[type=checkbox] { margin-right: 8px; }
+        input[type=submit] { margin-top: 15px; padding: 12px 25px; background: #00afb9; color: white; border: none; border-radius: 10px; cursor: pointer; font-size: 16px; }
+        input[type=submit]:hover { background: #028090; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #05668d; padding: 10px; text-align: left; }
+        th { background: #00afb9; color: #fff; }
+        tr:nth-child(even) { background: #dff6f0; }
+        .result { margin-top: 20px; padding: 12px; background: #ade8f4; border-radius: 8px; color: #05668d; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<!-- Form POST untuk biodata -->
+<div class="container">
+    <h2>Form Biodata Mahasiswa</h2>
+    <form method="post" action="">
+        <label>Nama Lengkap:</label>
+        <input type="text" name="nama" required>
+
+        <label>NIM:</label>
+        <input type="text" name="nim" required>
+
+        <label>Program Studi:</label>
+        <select name="prodi" required>
+            <option value="">-- Pilih Program Studi --</option>
+            <option value="Informatika">Informatika</option>
+            <option value="Elektro">Elektro</option>
+            <option value="Sistem Informasi">Sistem Informasi</option>
+        </select>
+
+        <label>Jenis Kelamin:</label>
+        <input type="radio" name="gender" value="Laki-laki" required> Laki-laki
+        <input type="radio" name="gender" value="Perempuan"> Perempuan
+
+        <label>Hobi:</label>
+        <input type="checkbox" name="hobi[]" value="Membaca"> Membaca
+        <input type="checkbox" name="hobi[]" value="Olahraga"> Olahraga
+        <input type="checkbox" name="hobi[]" value="Gaming"> Gaming
+
+        <label>Alamat:</label>
+        <textarea name="alamat" rows="3" required></textarea>
+
+        <input type="submit" name="submit_biodata" value="Kirim Biodata">
+    </form>
+
+    <?php
+    // Tampilkan semua biodata setelah submit
+    if (isset($_POST['submit_biodata'])) {
+        echo "<h3>Hasil Biodata</h3>";
+        $all_data = json_decode(file_get_contents($data_file), true);
+        echo "<table>
+                <tr><th>Nama Lengkap</th><th>NIM</th><th>Prodi</th><th>Gender</th><th>Hobi</th><th>Alamat</th></tr>";
+        foreach($all_data as $row) {
+            echo "<tr>
+                    <td>{$row['nama']}</td>
+                    <td>{$row['nim']}</td>
+                    <td>{$row['prodi']}</td>
+                    <td>{$row['gender']}</td>
+                    <td>{$row['hobi']}</td>
+                    <td>{$row['alamat']}</td>
+                  </tr>";
+        }
+        echo "</table>";
+    }
+    ?>
+</div>
+
+<!-- Form GET untuk pencarian -->
+<div class="container">
+    <h2>Form Pencarian</h2>
+    <form method="get" action="">
+        <label>Kata Kunci:</label>
+        <input type="text" name="keyword" required>
+        <input type="submit" name="submit_search" value="Cari">
+    </form>
+
+    <?php
+    if (isset($_GET['submit_search']) && !empty($_GET['keyword'])) {
+        $keyword = htmlspecialchars($_GET['keyword']);
+        $all_data = json_decode(file_get_contents($data_file), true);
+        $found = false;
+
+        echo "<div class='result'>";
+        echo "Hasil pencarian untuk kata kunci: <b>$keyword</b><br><br>";
+        echo "<table>
+                <tr><th>Nama Lengkap</th><th>NIM</th><th>Prodi</th><th>Gender</th><th>Hobi</th><th>Alamat</th></tr>";
+
+        foreach($all_data as $row) {
+            // jika kata kunci ditemukan di salah satu kolom
+            if (stripos($row['nama'], $keyword) !== false ||
+                stripos($row['nim'], $keyword) !== false ||
+                stripos($row['prodi'], $keyword) !== false ||
+                stripos($row['gender'], $keyword) !== false ||
+                stripos($row['hobi'], $keyword) !== false ||
+                stripos($row['alamat'], $keyword) !== false) {
+                echo "<tr>
+                        <td>{$row['nama']}</td>
+                        <td>{$row['nim']}</td>
+                        <td>{$row['prodi']}</td>
+                        <td>{$row['gender']}</td>
+                        <td>{$row['hobi']}</td>
+                        <td>{$row['alamat']}</td>
+                      </tr>";
+                $found = true;
+            }
+        }
+
+        if (!$found) {
+            echo "<tr><td colspan='6'>Tidak ada data ditemukan</td></tr>";
+        }
+
+        echo "</table></div>";
+    }
+    ?>
+</div>
+
+</body>
+</html>
